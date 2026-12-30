@@ -1,0 +1,85 @@
+#+TITLE: lem-modeline
+
+A modern mode line for the [[https://github.com/lem-project/lem][Lem]] editor, inspired by [[https://github.com/seagle0128/doom-modeline][doom-modeline]] for Emacs.
+
+[[file:demo/line.png]]
+
+From left to right:
+
+- file: icon of its type, folders from the project, name; a mark when it is modified or read-only
+- line, column and place in the file; lines and characters of the selection
+- language server, encoding, major mode and version of the language
+- git branch, colored by the state of the file: clean, new, changed or in conflict
+- errors, warnings and notes from the language server
+- battery and clock, only in the current window
+
+A narrow window shortens the folders first and then loses the least important parts.
+
+Nothing here makes Lem wait: git, the versions and the battery are read in the background.
+
+* Install
+
+Needs Lem 2.3.0 or later on SBCL. In a terminal, the icons need a [[https://www.nerdfonts.com][Nerd Font]]; the window of Lem brings its own.
+
+*Development version of Lem.* Add this to =init.lisp= and restart:
+
+#+begin_src lisp
+(lem-extension-manager:lem-use-package "lem-modeline"
+  :source (:type :git :url "https://github.com/koalabs-ai/lem-modeline"))
+(lem-modeline:enable)
+#+end_src
+
+*Lem 2.3.0.* Get the code:
+
+#+begin_src sh
+git clone https://github.com/koalabs-ai/lem-modeline ~/.config/lem/lem-modeline
+#+end_src
+
+and add this to =init.lisp=:
+
+#+begin_src lisp
+(asdf:load-asd (merge-pathnames "lem-modeline/lem-modeline.asd" (lem-home)))
+(asdf:load-system :lem-modeline)
+(lem-modeline:enable)
+#+end_src
+
+=init.lisp= is in =~/.config/lem/=, or in =~/.lem/= if you have that folder.
+
+=M-x lem-modeline-mode= turns it off and on.
+
+* Options
+
+| Variable             | Default    | Meaning                                                             |
+|----------------------+------------+---------------------------------------------------------------------|
+| =*left*=, =*right*=  |            | Segments on each side, in order. =:minor-modes= is off by default   |
+| =*drop-order*=       |            | What a narrow window loses, first to last                           |
+| =*icons*=            | =t=        | =nil= writes everything with plain characters                       |
+| =*bar*=              | =t=        | The colored bar at the left edge of the current window              |
+| =*file-name-style*=  | =:project= | =:name= shows only the name                                         |
+| =*encoding*=         | =t=        | =:unusual= shows it only when it is not UTF-8 with LF; =nil=, never |
+| =*time-format*=      | =:24h=     | =:12h=, or =nil= for no clock                                       |
+| =*battery*=          | =t=        | Show the battery                                                    |
+| =*version-commands*= |            | The command that writes the version of each language                |
+| =*git-interval*=     | =10=       | Seconds before git is read again                                    |
+| =*light-colors*=, =*dark-colors*= |  | Colors over a light or a dark bar. The bar itself is of the theme |
+
+* A segment of your own
+
+It returns a list of pieces, each with a text and a color:
+
+#+begin_src lisp
+(lem-modeline:define-segment :lines (window buffer active)
+  (list (lem-modeline:piece (format nil "~D lines" (buffer-nlines buffer)) :muted)))
+
+(setf lem-modeline:*right* (cons :lines lem-modeline:*right*))
+#+end_src
+
+A segment runs each time that the screen is drawn, so keep it quick.
+[[file:examples/init.lisp]] is a complete configuration to copy from.
+
+* Limits
+
+- The battery is only read on Linux.
+- Errors come from =lsp-mode=; other checkers are not counted.
+- No number of matches while searching, and nothing to click.
+- In the window of Lem, all programming languages share one icon.
